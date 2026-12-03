@@ -11,7 +11,8 @@
     "lint": "eslint . --ext .ts",
     "test": "vitest",
     "build": "tsc",
-    "prepublishOnly": "yarn build"
+    "prepublishOnly": "yarn build",
+    "test:hardware": "vitest run --config vitest.hardware.config.ts"
   },
   "dependencies": {
     "lodash": "4.17.21"
@@ -21,6 +22,7 @@
     "@typescript-eslint/eslint-plugin": "5.30.6",
     "@typescript-eslint/parser": "5.30.6",
     "eslint": "8.19.0",
+    "jzz": "1.9.6",
     "typescript": "4.7.4",
     "vitest": "0.34.6"
   }

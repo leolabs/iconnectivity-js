@@ -251,6 +251,30 @@ const getPortCounts = async (options: MessageOptions) => {
 console.log("Port count:", await getPortCounts({ device }));
 ```
 
+## Hardware Tests
+
+Besides the regular unit tests (`yarn test`), the library has a test suite that
+runs against a real device connected via USB. It uses
+[JZZ](https://www.npmjs.com/package/jzz) to access MIDI devices from Node.js.
+
+```sh
+cd packages/iconnectivity-midi-js
+yarn test:hardware
+```
+
+The suite discovers the device, reads every parameter of every data class and
+decodes all structured values, checks the helper functions, notifications, a
+backup of the global settings and error handling, and writes a few values. All
+writes go to RAM only (the shadow area if the device has one, so the active
+configuration isn't changed) and every value is restored afterwards. Nothing is
+saved to the device's flash memory, and the device is never rebooted.
+
+| Environment variable         | Description                                                         |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `ICONNECTIVITY_PRODUCT`      | Only test this product, e.g. `PlayAUDIO1U`                          |
+| `ICONNECTIVITY_SERIAL`       | Only test the device with this serial number, e.g. `00 00 00 03 47` |
+| `ICONNECTIVITY_ALLOW_WRITES` | Set to `0` to skip all tests that write to the device               |
+
 ## Supported Devices
 
 - MioXL

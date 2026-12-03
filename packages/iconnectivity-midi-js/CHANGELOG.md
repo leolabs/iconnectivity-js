@@ -41,6 +41,27 @@ required some breaking changes.
   device's `DevInSizeMax` is respected when sending messages.
 - All modules (messages, data blocks, parameter blocks) are exported from the
   package root.
+- A hardware test suite (`yarn test:hardware`) that runs against a connected
+  device, see the README.
+
+### Device Behaviour
+
+Testing with a PlayAUDIO1U (firmware 1.5.0) showed some differences to the
+reference:
+
+- `backup` doesn't use handshaking by default. In handshake mode, the device
+  stops sending after the first ChapterStart packet.
+- The firmware version in BulkStart packets uses the version bytes of
+  `DeviceInfo:FirmwareVersion`, not the 28x4 format the reference describes.
+  `BulkStartData.firmwareVersion` is a `FirmwareVersion` object.
+- Backup sequence numbers aren't consecutive (1, 2, 145, …).
+- Unknown and unimplemented parameters return an empty ParmVal block instead of
+  a ParameterIdInvalid Ack.
+- The device defines an undocumented parameter, DeviceInfo `0x46` (WNGT, 1
+  byte).
+- The RetParmDef response for MIDIPortInfo can't be received: the device puts 67
+  definitions into a single data block of 137 bytes, and its size byte (`0x89`)
+  isn't a valid SysEx data byte.
 
 ### Breaking Changes
 

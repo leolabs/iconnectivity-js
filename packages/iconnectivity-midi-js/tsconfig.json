@@ -23,5 +23,5 @@
     "skipLibCheck": true /* Skip type checking all .d.ts files. */
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["**/*.test.ts", "src/__fixtures__"]
+  "exclude": ["**/*.test.ts", "src/__fixtures__", "src/__hardware__"]
 }
