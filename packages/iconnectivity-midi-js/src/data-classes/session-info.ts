@@ -16,7 +16,18 @@
  */
 export enum SessionInfo {
   /**
-   * Maximum length allowed for sysex messages sent to the device (2 bytes,
+   * HstSesnVal parameter: maximum length allowed for sysex messages sent to the host
+   * (2 bytes, 14x2 format). If the device needs to send a sysex message to the host
+   * that is longer than this value the device will return an Ack message with an
+   * error code. The host must then either: allocate a larger buffer then send another
+   * HstSesnVal message with the larger buffer size and then resend the message that
+   * failed, or split the message into several messages so that the device can respond
+   * with several smaller messages. A device cannot automatically split a message that
+   * is too large into several smaller messages.
+   */
+  HstInSizeMax = 0x01,
+  /**
+   * DevSesnVal parameter: maximum length allowed for sysex messages sent to the device (2 bytes,
    * 14x2 format). If the host needs to send a sysex message to the device that is
    * longer than this value the host will need to split the message into multiple
    * smaller messages.

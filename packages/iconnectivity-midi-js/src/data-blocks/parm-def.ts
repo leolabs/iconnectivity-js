@@ -1,5 +1,6 @@
 import { DataBlock, DataBlockType } from ".";
-import { Data, getBit } from "../util";
+import { Data } from "../util/data";
+import { getBit } from "../util/number";
 
 export interface BaseParameterDefinition {
   /** Parameter ID, specific to each data class. */
@@ -99,8 +100,14 @@ export class ParmDef extends DataBlock {
   }
 
   static fromData(data: Data) {
-    const length = data[2];
+    const length = data[2] ?? 0;
     const definitions: ParameterDefinition[] = [];
+
+    if (data.length < 3 + length * 2) {
+      throw new Error(
+        `ParmDef block declares ${length} definitions, but is only ${data.length} bytes long`
+      );
+    }
 
     for (let i = 0; i < length; i++) {
       const id = data[3 + i * 2];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Parameter, ParmList } from "./parm-list";
+import { ParmList } from "./parm-list";
 
-const TEST_ARGS: Parameter[] = [4, 65];
+const TEST_ARGS = [4, 65];
 
 describe("ParmList Data Block", () => {
   describe("fromData / toData", () => {

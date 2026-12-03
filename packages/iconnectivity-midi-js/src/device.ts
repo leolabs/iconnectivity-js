@@ -1,4 +1,5 @@
 import { Connection } from "./connection";
+import type { DiscoveredDevice } from "./functions/discover-device";
 import { Product } from "./types";
 import { Data, formatData } from "./util/data";
 
@@ -8,9 +9,16 @@ export class Device extends Connection {
     public readonly input: MIDIInput,
     public readonly output: MIDIOutput,
     public readonly productId: Product,
-    public readonly serialNumber: Data
+    public readonly serialNumber: Data,
+    /** Session parameters returned by the device during discovery. */
+    public readonly session?: DiscoveredDevice
   ) {
     super(input, output);
+  }
+
+  /** Maximum length of messages the device accepts (DevInSizeMax). */
+  get maxMessageSize() {
+    return this.session?.devInSizeMax;
   }
 
   /** The device's serial number as a human-readable string */

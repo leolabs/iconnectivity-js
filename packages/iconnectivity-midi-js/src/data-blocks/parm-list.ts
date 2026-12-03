@@ -1,6 +1,6 @@
 import { DataBlock, DataBlockType } from ".";
 import { DataClassMap } from "../data-classes";
-import { Data } from "../util";
+import { Data } from "../util/data";
 
 /**
  * This data block is used to hold a list of parameters
@@ -13,11 +13,12 @@ export class ParmList<T extends keyof DataClassMap> extends DataBlock {
     super();
   }
 
-  static fromData(data: Data) {
-    return new ParmList([...data.slice(3)]);
+  static fromData<T extends keyof DataClassMap>(data: Data) {
+    const count = data[2] ?? 0;
+    return new ParmList<T>([...data.slice(3, 3 + count)] as any);
   }
 
   getInternalData() {
-    return [this.parameters.length, ...this.parameters];
+    return [this.parameters.length, ...(this.parameters as number[])];
   }
 }

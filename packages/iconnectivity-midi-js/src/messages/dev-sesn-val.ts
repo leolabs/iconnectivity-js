@@ -1,24 +1,29 @@
 import { Message, MessageClass } from ".";
+import { DataBlockType } from "../data-blocks";
 import { ParmVal } from "../data-blocks/parm-val";
-import { DataClassMap, DataClassType } from "../data-classes";
-import { Data, parseBlocksFromData } from "../util";
+import { DataClassType } from "../data-classes";
+import { Data } from "../util/data";
+import { parseContentBlocks } from "./blocks";
 
 /**
  * DevSesnVal messages are sent from a device to a host in response
  * to an HstSesnVal message (exchange session information).
  */
-export class DevSesnVal<T extends keyof DataClassMap> extends Message {
+export class DevSesnVal extends Message {
   type = MessageClass.DevSesnVal;
   dataClass = DataClassType.SessionInfo;
 
-  constructor(public parmVals: ParmVal<T>[]) {
+  constructor(public parmVals: ParmVal<DataClassType.SessionInfo>[]) {
     super();
   }
 
-  static fromData<T extends keyof DataClassMap>(data: Data) {
-    const bytes = data.slice(3);
-    const blocks = parseBlocksFromData(bytes, ParmVal.fromData) as ParmVal<T>[];
-    return new DevSesnVal<T>(blocks);
+  static fromData(content: Data) {
+    return new DevSesnVal(
+      parseContentBlocks(content, MessageClass.DevSesnVal, {
+        [DataBlockType.ParmVal]: (d) =>
+          ParmVal.fromData<DataClassType.SessionInfo>(d),
+      })
+    );
   }
 
   getInternalData(): Data {

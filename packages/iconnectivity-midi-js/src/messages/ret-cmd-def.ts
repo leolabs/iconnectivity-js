@@ -1,7 +1,9 @@
 import { Message, MessageClass } from ".";
+import { DataBlockType } from "../data-blocks";
 import { CmdDef } from "../data-blocks/cmd-def";
 import { DataClassType } from "../data-classes";
-import { Data, parseBlocksFromData } from "../util";
+import { Data } from "../util/data";
+import { parseContentBlocks } from "./blocks";
 
 /**
  * RetCmdDef messages are sent from a device to a host in response to a GetCmdDef message
@@ -15,10 +17,12 @@ export class RetCmdDef extends Message {
     super();
   }
 
-  static fromData(data: Data) {
-    const bytes = data.slice(3);
-    const blocks = parseBlocksFromData(bytes, CmdDef.fromData);
-    return new RetCmdDef(blocks);
+  static fromData(content: Data) {
+    return new RetCmdDef(
+      parseContentBlocks(content, MessageClass.RetCmdDef, {
+        [DataBlockType.CmdDef]: CmdDef.fromData,
+      })
+    );
   }
 
   getInternalData(): Data {

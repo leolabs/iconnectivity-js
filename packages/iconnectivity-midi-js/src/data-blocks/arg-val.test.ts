@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ArgVal, ArgValId, ArgumentValue } from "./arg-val";
 
 const TEST_ARGS: ArgumentValue[] = [
-  { id: ArgValId.AreaId, value: 0 },
-  { id: ArgValId.SceneId, value: 1 },
+  { id: ArgValId.AreaID, value: 0 },
+  { id: ArgValId.SceneID, value: 1 },
 ];
 
 describe("ArgVal Data Block", () => {

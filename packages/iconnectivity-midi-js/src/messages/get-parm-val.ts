@@ -1,30 +1,27 @@
-import { Message, MessageClass } from ".";
+import { MessageClass } from ".";
 import { ArgVal } from "../data-blocks/arg-val";
 import { ParmList } from "../data-blocks/parm-list";
 import { DataClassMap } from "../data-classes";
-import { Data } from "../util";
-import { isTruthy } from "../util/array";
+import { Data, isTruthy } from "../util";
 import { RetParmVal } from "./ret-parm-val";
 import { MessageOptions, getResponseBody, sendMessage } from "../send-message";
+import { ParameterMessage, parseParmListBlocks } from "./parameter-message";
 
 /**
  * GetParmVal messages are sent from a host to a device to retrieve parameter values from a device.
  * The device will return either a RetParmVal message or an Ack message with an error code.
  */
-export class GetParmVal<T extends keyof DataClassMap> extends Message {
-  type = MessageClass.GetParmVal;
+export class GetParmVal<T extends keyof DataClassMap> extends ParameterMessage<
+  T,
+  ParmList<T>
+> {
+  type = MessageClass.GetParmVal as const;
 
-  constructor(
-    public dataClass: T,
-    public argVal?: ArgVal,
-    public parmLists?: ParmList<T>[]
-  ) {
-    super();
-  }
-
-  getInternalData(): Data {
-    const blocks = [this.argVal, ...(this.parmLists ?? [])].filter(isTruthy);
-    return [blocks.length, ...blocks.flatMap((b) => b.toData())];
+  static fromData<T extends keyof DataClassMap>(content: Data) {
+    return new GetParmVal<T>(
+      content[1] as T,
+      parseParmListBlocks<T>(content, MessageClass.GetParmVal)
+    );
   }
 }
 
@@ -32,24 +29,21 @@ export class GetParmVal<T extends keyof DataClassMap> extends Message {
  * Helper function to fetch data from the device. Sends a {@link GetParmVal}
  * message and parses the response body as a {@link RetParmVal} object.
  */
-export const getParmVal = async <
-  T extends keyof DataClassMap,
-  L = ParmList<T>
->({
+export const getParmVal = async <T extends keyof DataClassMap>({
   dataType,
   parmList,
   argVal,
   ...params
 }: MessageOptions & {
   dataType: T;
-  parmList: L;
+  parmList: ParmList<T> | ParmList<T>[];
   argVal?: ArgVal;
 }) => {
-  const portValues = await sendMessage({
+  const lists = Array.isArray(parmList) ? parmList : [parmList];
+  const response = await sendMessage({
     ...params,
-    message: new GetParmVal(dataType, argVal, [parmList as any]),
+    message: new GetParmVal(dataType, [argVal, ...lists].filter(isTruthy)),
   });
 
-  const body = getResponseBody(portValues);
-  return RetParmVal.fromData<T>(body);
+  return RetParmVal.fromData<T>(getResponseBody(response));
 };

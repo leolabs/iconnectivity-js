@@ -6,11 +6,10 @@ import { ParmList } from "../data-blocks/parm-list";
 
 describe("GetParmVal Message", () => {
   it("should return the proper data", () => {
-    const msg = new GetParmVal(
-      DataClassType.DeviceInfo,
-      new ArgVal([{ id: ArgValId.AreaId, value: 1 }]),
-      [new ParmList([4, 65])]
-    );
+    const msg = new GetParmVal(DataClassType.DeviceInfo, [
+      new ArgVal([{ id: ArgValId.AreaID, value: 1 }]),
+      new ParmList([4, 65]),
+    ]);
     expect(msg.toData()).toEqual([
       ...[0x03, 0x02], // message class, data class
       0x02, // NumDataBlock: (2)
@@ -23,5 +22,18 @@ describe("GetParmVal Message", () => {
       0x04, // ParmID #1: (4)
       0x41, // ParmID #2: (65)
     ]);
+  });
+});
+
+describe("GetParmVal parsing", () => {
+  it("should round-trip a GetParmVal message", () => {
+    const msg = new GetParmVal(DataClassType.DeviceInfo, [
+      new ArgVal([{ id: ArgValId.AreaID, value: 1 }]),
+      new ParmList([4, 65]),
+    ]);
+    const parsed = GetParmVal.fromData(msg.toData());
+    expect(parsed.dataClass).toBe(DataClassType.DeviceInfo);
+    expect(parsed.argVal?.get(ArgValId.AreaID)).toBe(1);
+    expect(parsed.toData()).toEqual(msg.toData());
   });
 });

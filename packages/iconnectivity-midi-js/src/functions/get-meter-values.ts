@@ -29,7 +29,7 @@ export const getMeterValues = async ({
     ...params,
     dataType: DataClassType.AudioPortInfo,
     parmList: new ParmList([AudioPortInfo.PortMeterSRC]),
-    argVal: new ArgVal([{ id: ArgValId.AudioPortId, value: portId }]),
+    argVal: new ArgVal([{ id: ArgValId.AudioPortID, value: portId }]),
   });
 
   const outputs: MeterValue[] = [];

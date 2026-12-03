@@ -1,17 +1,20 @@
 import { DataBlock, DataBlockType } from ".";
 import { Command } from "../commands";
-import { Data, parseBlocksFromData } from "../util";
+import { Data, assertBlockSize, splitSizedBlocks, toArray } from "../util/data";
 
 export interface CommandDefinition {
+  /** Command ID. */
   id: Command;
+  /** Command values supported for this command ID. */
   data: Data;
 }
 
-export const parameterValueToBytes = (value: CommandDefinition) => {
-  return [value.data.length + 2, value.id, ...value.data];
+export const commandDefinitionToBytes = (value: CommandDefinition) => {
+  const size = assertBlockSize(value.data.length + 2, `Command ${value.id}`);
+  return [size, value.id, ...toArray(value.data)];
 };
 
-export const bytesToParameterValue = (bytes: Data) => {
+export const bytesToCommandDefinition = (bytes: Data): CommandDefinition => {
   return { id: bytes[1], data: bytes.slice(2) };
 };
 
@@ -27,15 +30,16 @@ export class CmdDef extends DataBlock {
   }
 
   static fromData(data: Data) {
-    const bytes = data.slice(3);
-    const values = parseBlocksFromData(bytes, bytesToParameterValue);
+    const values = splitSizedBlocks(data.slice(3), 2).map(
+      bytesToCommandDefinition
+    );
     return new CmdDef(values);
   }
 
   getInternalData() {
     return [
       this.definitions.length,
-      ...this.definitions.flatMap(parameterValueToBytes),
+      ...this.definitions.flatMap(commandDefinitionToBytes),
     ];
   }
 }

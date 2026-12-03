@@ -6,16 +6,13 @@ import { ParmVal } from "../data-blocks/parm-val";
 
 describe("SetParmVal Message", () => {
   it("should return the proper data", () => {
-    const msg = new SetParmVal(
-      DataClassType.DeviceInfo,
-      new ArgVal([{ id: ArgValId.AreaId, value: 1 }]),
-      [
-        new ParmVal([
-          { id: 4, data: [9] },
-          { id: 65, data: [1, 2] },
-        ]),
-      ]
-    );
+    const msg = new SetParmVal(DataClassType.DeviceInfo, [
+      new ArgVal([{ id: ArgValId.AreaID, value: 1 }]),
+      new ParmVal([
+        { id: 4, data: [9] },
+        { id: 65, data: [1, 2] },
+      ]),
+    ]);
     expect(msg.toData()).toEqual([
       ...[0x10, 0x02], // message class, data class
       0x02, // NumDataBlock: (2)
@@ -32,5 +29,17 @@ describe("SetParmVal Message", () => {
       0x41, // block #2: ParmID: (65)
       ...[0x01, 0x02], // block #2: ParmVal: (0x0102)
     ]);
+  });
+});
+
+describe("SetParmVal parsing", () => {
+  it("should round-trip a SetParmVal message", () => {
+    const msg = new SetParmVal(DataClassType.DeviceInfo, [
+      new ArgVal([{ id: ArgValId.AreaID, value: 1 }]),
+      new ParmVal([{ id: 4, data: [9] }]),
+    ]);
+    const parsed = SetParmVal.fromData(msg.toData());
+    expect(parsed.getValue(4)).toEqual([9]);
+    expect(parsed.toData()).toEqual(msg.toData());
   });
 });

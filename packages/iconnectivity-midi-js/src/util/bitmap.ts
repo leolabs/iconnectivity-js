@@ -18,3 +18,20 @@ export const bitmapToArray = (bitmap: number, maxLength = 8) => {
   }
   return array;
 };
+
+/** Returns true if all bits of `flag` are set in `value`. */
+export const hasFlag = (value: number, flag: number) => (value & flag) === flag;
+
+/** Combines a list of bit flags into a single value. */
+export const combineFlags = (...flags: number[]) =>
+  flags.reduce((acc, flag) => acc | flag, 0);
+
+/** Returns every flag of the given enum that is set in `value`. */
+export const listFlags = <T extends number>(
+  value: number,
+  flags: Record<string, T | string>
+): T[] =>
+  Object.values(flags).filter(
+    (flag): flag is T =>
+      typeof flag === "number" && flag !== 0 && hasFlag(value, flag)
+  );

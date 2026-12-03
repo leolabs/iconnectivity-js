@@ -1,83 +1,110 @@
 import { DataBlock, DataBlockType } from ".";
-import { Data } from "../util";
+import { Data } from "../util/data";
 
+/** MIDI monitor event IDs, used with {@link ArgValId.MIDIMonitorEventID}. */
 export enum MidiMonitorEvent {
+  /** No MIDI events. */
   None = 0,
+  /** Note Off (0x8n), channel event. */
   NoteOff = 1,
+  /** Note On (0x9n), channel event. */
   NoteOn = 2,
+  /** Poly Aftertouch (0xAn), channel event. */
   PolyAftertouch = 3,
+  /** Control Change (0xBn), channel event. */
   ControlChange = 4,
+  /** Program Change (0xCn), channel event. */
   ProgramChange = 5,
+  /** Mono Aftertouch (0xDn), channel event. */
   MonoAftertouch = 6,
+  /** Pitch Bend (0xEn), channel event. */
   PitchBend = 7,
+  /** Clock (0xF8), system common event 1. */
   Clock = 8,
+  /** Start (0xFA), system common event 1. */
   Start = 9,
+  /** Continue (0xFB), system common event 1. */
   Continue = 10,
+  /** Stop (0xFC), system common event 1. */
   Stop = 11,
+  /** MIDI Timecode Quarter Frame (0xF1), system common event 1. */
   MidiTimecodeQuarterFrame = 12,
+  /** Song Position Pointer (0xF2), system common event 1. */
   SongPosition = 13,
+  /** Song Select (0xF3), system common event 1. */
   SongSelect = 14,
+  /** Tune Request (0xF6), system common event 2. */
   TuneRequest = 15,
+  /** Active Sensing (0xFE), system common event 2. */
   ActiveSense = 16,
+  /** System Reset (0xFF), system common event 2. */
   Reset = 17,
+  /** System Exclusive (0xF0), system common event 2. */
   SystemExclusive = 18,
 }
 
 export enum ArgValId {
-  /** Area selection (0 – N), optional. Only applies to devices that support areas. 0 is
+  /**
+   * Area selection (0 – N), optional. Only applies to devices that support areas. 0 is
    * used for the work area, 1 – N is used for the shadow areas. Work area is used if
    * this argument is not supplied.
    */
-  AreaId = 0x01,
+  AreaID = 0x01,
   /**
    * Scene selection (0 – N). Only applies to devices and parameters that support
    * scenes. 0 is used for the currently active scene, 1 – N is used to specify a
    * particular scene. Use 0 for globals and parameters that do not support scenes.
    */
-  SceneId = 0x02,
-  /** Hardware port type (1 – N). */
-  HwPortType = 0x03,
+  SceneID = 0x02,
+  /** Hardware port type (1 – N), see `HardwarePortType`. */
+  HWPortType = 0x03,
   /** Hardware port ID (1 – N). */
-  HwPortId = 0x04,
+  HWPortID = 0x04,
   /** MIDI port ID (1 – N). */
-  MidiPortId = 0x05,
+  MIDIPortID = 0x05,
   /** MIDI channel number (1 – 16). */
-  MidiChannel = 0x06,
+  MIDIChannel = 0x06,
   /**
-   * MIDI AMP ID (1 – N). This specifies the AMP algorithm ID, the operatorID,
-   * the custom route map ID, or the lookup table ID (depends on the parameter).
+   * AMP ID (1 – N). This specifies the AMP (advanced MIDI processor) algorithm ID,
+   * the operator ID, the custom route map ID, or the lookup table ID (depends on
+   * the parameter).
    */
-  MidiAmpId = 0x07,
+  AMPID = 0x07,
   /** USB host controller MIDI ID (1 – N). */
-  UsbHMidiId = 0x08,
+  USBHMIDIID = 0x08,
   /**
    * Preset ID (1 – N). Can be used to read some preset parameters directly from
    * non-volatile storage without having to load a preset into the working area
-   * of the shadow area.
+   * or the shadow area.
    */
-  PresetId = 0x09,
+  PresetID = 0x09,
   /** MIDI control change processor ID (1 – N). */
-  MidiCcProcessorId = 0x0a,
+  MIDICCProcessorID = 0x0a,
   /** MIDI monitor event ID (0 – N). Supported values: {@link MidiMonitorEvent} */
-  MidiMonitorEventId = 0x0b,
+  MIDIMonitorEventID = 0x0b,
   /** MIDI-Gob ID (1 – N). */
-  MidiGobId = 0x0c,
+  MIDIGobID = 0x0c,
+  /** Keyboard report group ID (1 – N). */
+  KybdRptGrpID = 0x0d,
+  /** Control button ID (1 – N). */
+  ControlButtonID = 0x0e,
   /** Audio port ID (1 – N). */
-  AudioPortId = 0x10,
+  AudioPortID = 0x10,
   /** Destination audio channel number (1 – N). */
-  AudioChannelNumberDst = 0x11,
+  AudioChannelNumberDST = 0x11,
   /** Source audio channel number (1 – N). */
-  AudioChannelNumberSrc = 0x12,
+  AudioChannelNumberSRC = 0x12,
   /** Audio channel type (1 – N). */
   AudioChannelType = 0x13,
   /** Audio mixer snapshot ID (1 – N). */
-  AudioMixerSnapshotId = 0x14,
+  AudioMixerSnapshotID = 0x14,
   /** Automation control for audio ID (1 – N). */
-  ACAId = 0x15,
+  ACAID = 0x15,
 }
 
 export interface ArgumentValue {
   id: ArgValId;
+  /** Argument value (1 byte), specific to the argument ID. */
   value: number;
 }
 
@@ -95,8 +122,14 @@ export class ArgVal extends DataBlock {
   }
 
   static fromData(data: Data) {
-    const length = data[2];
+    const length = data[2] ?? 0;
     const values: ArgumentValue[] = [];
+
+    if (data.length < 3 + length * 2) {
+      throw new Error(
+        `ArgVal block declares ${length} arguments, but is only ${data.length} bytes long`
+      );
+    }
 
     for (let i = 0; i < length; i++) {
       const id = data[3 + i * 2];
@@ -105,6 +138,11 @@ export class ArgVal extends DataBlock {
     }
 
     return new ArgVal(values);
+  }
+
+  /** Returns the value of the argument with the given ID, if it exists. */
+  get(id: ArgValId) {
+    return this.values.find((v) => v.id === id)?.value;
   }
 
   getInternalData() {

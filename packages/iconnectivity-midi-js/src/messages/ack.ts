@@ -61,8 +61,9 @@ export class Ack extends Message {
     super();
   }
 
+  /** Parses the message content (starting with the message class). */
   static fromData(data: Data) {
-    const bytes = data.slice(3);
+    const bytes = data.slice(2);
 
     if (bytes.length !== 3) {
       throw new Error(

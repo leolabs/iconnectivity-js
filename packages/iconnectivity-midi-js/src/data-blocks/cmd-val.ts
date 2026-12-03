@@ -1,23 +1,23 @@
 import { DataBlock, DataBlockType } from ".";
 import { Command } from "../commands";
-import { Data } from "../util";
+import { Data, assertBlockSize, splitSizedBlocks, toArray } from "../util/data";
 
 export interface CommandValue {
+  /** Command ID. */
   id: Command;
+  /** Command value, specific to the command ID. */
   value: number;
+  /** Command arguments, specific to the command ID and value. */
   args?: Data;
 }
 
 export const commandValueToBytes = (value: CommandValue) => {
-  return [
-    (value.args?.length ?? 0) + 3,
-    value.id,
-    value.value,
-    ...(value.args ?? []),
-  ];
+  const args = toArray(value.args ?? []);
+  const size = assertBlockSize(args.length + 3, `Command ${value.id}`);
+  return [size, value.id, value.value, ...args];
 };
 
-export const bytesToCommandValue = (bytes: Data) => {
+export const bytesToCommandValue = (bytes: Data): CommandValue => {
   return { id: bytes[1], value: bytes[2], args: bytes.slice(3) };
 };
 
@@ -33,17 +33,8 @@ export class CmdVal extends DataBlock {
   }
 
   static fromData(data: Data) {
-    const values: CommandValue[] = [];
-    const bytes = data.slice(3);
-    let pointer = 0;
-
-    while (pointer < bytes.length) {
-      const size = bytes[pointer];
-      const param = bytes.slice(pointer, pointer + size);
-      values.push(bytesToCommandValue(param));
-      pointer += size;
-    }
-
+    // Command value blocks are at least 3 bytes long (size, ID and value)
+    const values = splitSizedBlocks(data.slice(3), 3).map(bytesToCommandValue);
     return new CmdVal(values);
   }
 

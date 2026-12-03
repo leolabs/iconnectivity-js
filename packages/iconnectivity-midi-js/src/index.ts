@@ -93,23 +93,30 @@ export class DeviceManager {
             await output.open();
 
             const device = new Connection(input, output);
-            const { productId, serial } = await discoverDevice({
+            const session = await discoverDevice({
               device,
               productId: this._product,
             });
 
-            if (!productId || !serial) {
+            if (!session.productId || !session.serial) {
               return null;
             }
 
-            const opMode = await getOpMode({ device });
+            const opMode =
+              session.opMode ?? (await getOpMode({ device })) ?? undefined;
 
             // Ignore devices in Bootloader mode
             if (opMode === OpMode.Bootloader) {
               return null;
             }
 
-            return new Device(input, output, productId, serial);
+            return new Device(
+              input,
+              output,
+              session.productId,
+              session.serial,
+              session
+            );
           } catch (e) {
             console.warn(
               `Couldn't connect to ${output.name} because of error:`,

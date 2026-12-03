@@ -1,5 +1,6 @@
 import { DataClassType } from "../data-classes";
-import { Data } from "../util";
+import { Data } from "../util/data";
+import type { Ping } from "./ping";
 
 export enum MessageClass {
   /** Sent from host to device to exchange session information. */
@@ -35,9 +36,12 @@ export abstract class Message {
   abstract dataClass: DataClassType;
   abstract getInternalData(): Data;
 
-  /** Returns the entire data block as bytes */
-  toData() {
+  /** Returns the entire message content as bytes */
+  toData(): number[] {
     const data = this.getInternalData();
     return [this.type, this.dataClass, ...data];
   }
 }
+
+/** Any message that can be sent to a device, including a {@link Ping}. */
+export type OutgoingMessage = Message | Ping;

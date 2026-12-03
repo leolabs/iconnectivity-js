@@ -1,4 +1,4 @@
-import { Data } from "../util";
+import { Data, assertBlockSize, toArray } from "../util/data";
 
 export enum DataBlockType {
   /** Parameter List: Used to hold a list of parameter IDs to be retrieved from a device for a specific data class. */
@@ -14,7 +14,7 @@ export enum DataBlockType {
   /** Command Value: Used to execute commands in a device. */
   CmdVal = 0x06,
   /** Bulk Header: Used for backup and restore operations. */
-  BulkHdr = 0x07,
+  BulkHdr = 0x70,
 }
 
 export abstract class DataBlock {
@@ -23,7 +23,11 @@ export abstract class DataBlock {
 
   /** Returns the entire data block as bytes */
   toData() {
-    const data = this.getInternalData();
-    return [data.length + 2, this.type, ...data];
+    const data = toArray(this.getInternalData());
+    const size = assertBlockSize(
+      data.length + 2,
+      `${DataBlockType[this.type]} data block`
+    );
+    return [size, this.type, ...data];
   }
 }

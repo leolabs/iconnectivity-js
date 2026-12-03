@@ -23,16 +23,13 @@ const TEST_DATA = [
 
 describe("RetParmVal Message", () => {
   it("should return the proper data", () => {
-    const msg = new RetParmVal(
-      DataClassType.SessionInfo,
-      new ArgVal([{ id: ArgValId.AreaId, value: 1 }]),
-      [
-        new ParmVal([
-          { id: 4, data: [9] },
-          { id: 65, data: [1, 2] },
-        ]),
-      ]
-    );
+    const msg = new RetParmVal(DataClassType.SessionInfo, [
+      new ArgVal([{ id: ArgValId.AreaID, value: 1 }]),
+      new ParmVal([
+        { id: 4, data: [9] },
+        { id: 65, data: [1, 2] },
+      ]),
+    ]);
     expect(msg.toData()).toEqual(TEST_DATA);
   });
 

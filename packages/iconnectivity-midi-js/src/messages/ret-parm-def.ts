@@ -1,7 +1,9 @@
 import { Message, MessageClass } from ".";
+import { DataBlockType } from "../data-blocks";
 import { ParmDef } from "../data-blocks/parm-def";
 import { DataClassType } from "../data-classes";
-import { Data, parseBlocksFromData } from "../util";
+import { Data } from "../util/data";
+import { parseContentBlocks } from "./blocks";
 
 /**
  * RetParmDef messages are sent from a device to a host in response
@@ -14,10 +16,11 @@ export class RetParmDef extends Message {
     super();
   }
 
-  static fromData(data: Data) {
-    const bytes = data.slice(3);
-    const blocks = parseBlocksFromData(bytes, ParmDef.fromData);
-    return new RetParmDef(data[1], blocks);
+  static fromData(content: Data) {
+    const blocks = parseContentBlocks(content, MessageClass.RetParmDef, {
+      [DataBlockType.ParmDef]: ParmDef.fromData,
+    });
+    return new RetParmDef(content[1], blocks);
   }
 
   getInternalData(): Data {

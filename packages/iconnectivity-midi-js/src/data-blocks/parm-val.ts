@@ -1,6 +1,6 @@
 import { DataBlock, DataBlockType } from ".";
 import { DataClassMap } from "../data-classes";
-import { Data } from "../util";
+import { Data, assertBlockSize, splitSizedBlocks, toArray } from "../util/data";
 
 export interface ParameterValue<T extends keyof DataClassMap> {
   id: DataClassMap[T];
@@ -10,7 +10,8 @@ export interface ParameterValue<T extends keyof DataClassMap> {
 export const parameterValueToBytes = <T extends keyof DataClassMap>(
   value: ParameterValue<T>
 ) => {
-  return [value.data.length + 2, value.id, ...value.data];
+  const size = assertBlockSize(value.data.length + 2, `Parameter ${value.id}`);
+  return [size, value.id as number, ...toArray(value.data)];
 };
 
 export const bytesToParameterValue = (bytes: Data) => {
@@ -18,8 +19,8 @@ export const bytesToParameterValue = (bytes: Data) => {
 };
 
 /**
- * This data block is used to hold a list of parameters
- * to be retrieved from a device for a specific data class.
+ * This data block is used to define parameter values when reading from
+ * a device or writing to a device for a specific data class.
  */
 export class ParmVal<T extends keyof DataClassMap> extends DataBlock {
   type = DataBlockType.ParmVal;
@@ -29,18 +30,17 @@ export class ParmVal<T extends keyof DataClassMap> extends DataBlock {
   }
 
   static fromData<T extends keyof DataClassMap>(data: Data) {
-    const values: ParameterValue<T>[] = [];
-    const bytes = data.slice(3);
-    let pointer = 0;
+    // Parameter value blocks are at least 2 bytes long (size and ID). The
+    // number of blocks (byte 3) isn't trusted because the blocks are sized.
+    const values = splitSizedBlocks(data.slice(3), 2).map(
+      bytesToParameterValue
+    );
+    return new ParmVal<T>(values as ParameterValue<T>[]);
+  }
 
-    while (pointer < bytes.length) {
-      const size = bytes[pointer];
-      const param = bytes.slice(pointer, pointer + size);
-      values.push(bytesToParameterValue(param) as any);
-      pointer += size;
-    }
-
-    return new ParmVal<T>(values);
+  /** Returns the value of the parameter with the given ID, if it exists. */
+  get(id: DataClassMap[T]) {
+    return this.values.find((v) => v.id === id)?.data;
   }
 
   getInternalData() {

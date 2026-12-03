@@ -6,7 +6,7 @@ import {
   parameterValueToBytes,
 } from "./parm-val";
 
-const TEST_DEFINITIONS: ParameterValue[] = [
+const TEST_DEFINITIONS: ParameterValue<any>[] = [
   { id: 4, data: [0x09] },
   { id: 65, data: [0x01, 0x02] },
   { id: 5, data: [0x01, 0x03, 0x02, 0x08, 0x04, 0x09] },
