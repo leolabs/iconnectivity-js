@@ -160,7 +160,7 @@ const bulk = (
           type,
           productId: 0x13,
           serialNumber: SERIAL,
-          firmwareVersion: 0x01020304,
+          firmwareVersion: { major: 1, minor: 5, revision: 0, beta: 0 },
           chapterCount: 1,
         }
       : type === BulkPacketType.ChapterStart
@@ -206,7 +206,7 @@ describe("backup", () => {
       }
     );
 
-    const messages = await backup({ device });
+    const messages = await backup({ device, handshake: true });
 
     expect(messages.length).toBe(5);
     expect(acks).toEqual([1, 2, 3, 4, 5]);
@@ -220,6 +220,26 @@ describe("backup", () => {
       BACKUP_SEQUENCE[2].toData()
     );
     expect(device.listeners.length).toBe(0);
+  });
+});
+
+describe("backup without handshake", () => {
+  it("collects all messages without sending BulkAcks (default)", async () => {
+    const sent: MessageFrame[] = [];
+    const device: FakeDevice = new FakeDevice(
+      (frame) => {
+        // The device streams the whole backup after acknowledging the request
+        setTimeout(() =>
+          BACKUP_SEQUENCE.forEach((m) => device.emit(fromDevice(frame, m)))
+        );
+        return ack(frame);
+      },
+      (frame) => sent.push(frame)
+    );
+
+    const messages = await backup({ device });
+    expect(messages.length).toBe(5);
+    expect(sent).toEqual([]);
   });
 });
 

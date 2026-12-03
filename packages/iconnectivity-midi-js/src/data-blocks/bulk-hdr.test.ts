@@ -23,7 +23,7 @@ describe("BulkHdr Data Block", () => {
         type: BulkPacketType.BulkStart,
         productId: 0x13,
         serialNumber: [0, 0, 0, 0, 1],
-        firmwareVersion: 0x01020304,
+        firmwareVersion: { major: 1, minor: 5, revision: 0, beta: 0 },
         chapterCount: 3,
       },
       1
@@ -38,6 +38,23 @@ describe("BulkHdr Data Block", () => {
       0x09, 0x70, 0x03, 0x00, 0x00, 0x00, 0x02, 0x02, 0x00,
     ]);
     expect(BulkHdr.fromData(chapter.toData())).toEqual(chapter);
+  });
+
+  it("decodes a BulkStart packet sent by a PlayAUDIO1U", () => {
+    // BulkHdr of a backup from a PlayAUDIO1U with firmware 1.5.0
+    const block = [
+      0x13, 0x70, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x11, 0x00, 0x00, 0x00,
+      0x00, 0x01, 0x01, 0x05, 0x00, 0x00, 0x01,
+    ];
+    const hdr = BulkHdr.fromData(block);
+    expect(hdr.packet).toEqual({
+      type: BulkPacketType.BulkStart,
+      productId: 0x11,
+      serialNumber: [0, 0, 0, 0, 1],
+      firmwareVersion: { major: 1, minor: 5, revision: 0, beta: 0 },
+      chapterCount: 1,
+    });
+    expect(hdr.toData()).toEqual(block);
   });
 
   it("uses the reference's data block type", () => {

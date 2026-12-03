@@ -1,4 +1,5 @@
 import { DataBlock, DataBlockType } from ".";
+import type { FirmwareVersion } from "../parameter-blocks/structures";
 import { Data, toArray } from "../util/data";
 import {
   decode28x4,
@@ -42,8 +43,13 @@ export interface BulkStartData {
   productId: number;
   /** The device's serial number (32x5 encoded, 5 bytes). */
   serialNumber: number[];
-  /** The device's firmware version (28-bit value). */
-  firmwareVersion: number;
+  /**
+   * The device's firmware version. The reference describes this field as a
+   * 28x4 value, but devices (e.g. PlayAUDIO1U firmware 1.5.0 sends
+   * `01 05 00 00`) use the Major.Minor.Revision.Beta bytes of
+   * `DeviceInfo:FirmwareVersion`.
+   */
+  firmwareVersion: FirmwareVersion;
   /** The number of chapters used in this bulk data transfer operation. */
   chapterCount: number;
 }
@@ -84,7 +90,10 @@ const packetToData = (packet: BulkPacket): number[] => {
       return [
         ...splitNumber(packet.productId),
         ...packet.serialNumber,
-        ...encode28x4(packet.firmwareVersion),
+        packet.firmwareVersion.major,
+        packet.firmwareVersion.minor,
+        packet.firmwareVersion.revision,
+        packet.firmwareVersion.beta,
         packet.chapterCount,
       ];
     case BulkPacketType.ChapterStart:
@@ -113,7 +122,12 @@ const dataToPacket = (type: BulkPacketType, data: number[]): BulkPacket => {
         type,
         productId: mergeNumber(data.slice(0, 2)),
         serialNumber: data.slice(2, 7),
-        firmwareVersion: decode28x4(data.slice(7, 11)),
+        firmwareVersion: {
+          major: data[7],
+          minor: data[8],
+          revision: data[9],
+          beta: data[10],
+        },
         chapterCount: data[11],
       };
     case BulkPacketType.ChapterStart:

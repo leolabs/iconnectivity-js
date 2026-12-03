@@ -20,18 +20,24 @@ import { parseFrame } from "../util/message";
  * back to the device using {@link restore}.
  *
  * All messages of a backup use the transaction ID of the BulkRequest command.
- * With `handshake` enabled (default), a BulkAck is sent for every message.
+ * With `handshake` enabled, a BulkAck is sent for every message, which lets the
+ * device resend corrupted messages.
+ *
+ * Handshaking is disabled by default: a PlayAUDIO1U with firmware 1.5.0 stops
+ * sending after the first ChapterStart packet when handshaking is used, while
+ * it sends the complete backup without handshaking.
  */
 export const backup = ({
   command = BulkRequestCommand.BackupAll,
   preset,
-  handshake = true,
+  handshake = false,
   timeout = 10000,
   ...params
 }: MessageOptions & {
   command?: BulkRequestCommand;
   /** Preset number for BackupPreset and BackupGlobalPreset. */
   preset?: number;
+  /** Send a BulkAck for every received message (default: false). */
   handshake?: boolean;
   /** Maximum time to wait for the next message in milliseconds. */
   timeout?: number;
