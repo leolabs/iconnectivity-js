@@ -1,4 +1,5 @@
 import { AudioAutomationInfo } from "./audio-automation-info";
+import { AudioChannelInfo } from "./audio-channel-info";
 import { AudioInfo } from "./audio-info";
 import { AudioPortInfo } from "./audio-port-info";
 import { BulkData } from "./bulk-data";
@@ -17,16 +18,16 @@ export enum DataClassType {
   SessionInfo = 0x01,
   /** Contains many read-only global parameters for a device. */
   DeviceInfo = 0x02,
-  /** Contains parameters related to global device features. */
+  /** Contains parameters related to optional device features. */
   DeviceFeature = 0x03,
   /** Contains parameters related to hardware ports. */
   HardwareInfo = 0x04,
   /** Contains global parameters related to the MIDI configuration of a device. */
-  MidiInfo = 0x05,
+  MIDIInfo = 0x05,
   /** Contains parameters related to specific MIDI ports. */
-  MidiPortInfo = 0x06,
-  /** Contains parameters for advanced MIDI features. */
-  MidiFeature = 0x07,
+  MIDIPortInfo = 0x06,
+  /** Contains parameters for optional MIDI features. */
+  MIDIFeature = 0x07,
   /** Contains global parameters related to the audio configuration of a device. */
   AudioInfo = 0x08,
   /** Contains parameters related to specific audio ports. */
@@ -44,11 +45,12 @@ export type DataClassMap = {
   [DataClassType.DeviceInfo]: DeviceInfo;
   [DataClassType.DeviceFeature]: DeviceFeature;
   [DataClassType.HardwareInfo]: HardwareInfo;
-  [DataClassType.MidiInfo]: MIDIInfo;
-  [DataClassType.MidiPortInfo]: MIDIPortInfo;
-  [DataClassType.MidiFeature]: MIDIFeature;
+  [DataClassType.MIDIInfo]: MIDIInfo;
+  [DataClassType.MIDIPortInfo]: MIDIPortInfo;
+  [DataClassType.MIDIFeature]: MIDIFeature;
   [DataClassType.AudioInfo]: AudioInfo;
   [DataClassType.AudioPortInfo]: AudioPortInfo;
+  [DataClassType.AudioChannelInfo]: AudioChannelInfo;
   [DataClassType.AudioAutomationInfo]: AudioAutomationInfo;
   [DataClassType.BulkData]: BulkData;
 };

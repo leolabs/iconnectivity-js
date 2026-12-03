@@ -1,23 +1,13 @@
 /**
- * This data class contains parameters for advanced MIDI features. All parameters in this data class require an argument value block.
+ * This data class contains parameters for optional MIDI features: the advanced MIDI
+ * processor (AMP), MIDI panic and MIDI-Gobs. All parameters in this data class
+ * require an argument value block.
+ *
+ * The AMP blocks can be decoded with the `decodeAMP*` functions.
  */
 export enum MIDIFeature {
   /** AMP algorithm name (7-bit ASCII string). */
   AMPAlgName = 0x01,
-  /**
-   * AMP algorithm user data. Free field for storing user data (all bytes must be in
-   * the range 0x00 – 0x7F).
-   * - Bytes 1: index (i.e. starting address)
-   * - Bytes 2-N: user data
-   *
-   * The first byte is an index into the user data field (i.e. the starting address).
-   * The remaining bytes are the user data. RetParmVal will always return the
-   * entire user data field (index is always 0, user data is always
-   * MIDIInfo:AMPAlgUserDataMax bytes in length). SetParmVal can use a non-
-   * zero value for the offset byte and can write just a portion of the user data
-   * field.
-   */
-  AMPAlgUserData = 0x02,
   /** Operator connection block. */
   AMPOpConnection = 0x03,
   /** Operator match function header block. */
@@ -85,7 +75,7 @@ export enum MIDIFeature {
    */
   AMPLUTData2 = 0x0e,
   /**
-   * Panic enable flags (1 byte):
+   * Panic enable flags (1 byte), see {@link PanicEnableFlags}:
    * - bits 7 - 2: reserved (always 0).
    * - bit 1: set if Panic message is sent automatically when changing presets.
    * - bit 0: set if Panic message can be sent manually from front panel.
@@ -96,7 +86,7 @@ export enum MIDIFeature {
    */
   PanicEnable = 0x10,
   /**
-   * Panic message flags (1 byte):
+   * Panic message flags (1 byte), see {@link PanicMessageFlags}:
    * - bits 7 - 5: reserved (always 0).
    * - bit 4: set if Pitch Bend Off message is sent (0xEn 00 40)
    * - bit 3: set if All Notes Off message is sent (0xBn 0x7B 0x00).
@@ -139,7 +129,7 @@ export enum MIDIFeature {
    */
   GobName = 0x14,
   /**
-   * MIDI data for MIDI-Gob (BAx2 format). Length is always 2 x
+   * MIDI data for MIDI-Gob (BAx2 format), see `decodeMIDIGobData`. Length is always 2 x
    * `MIDIInfo:MIDIGobDataMax` after BAx2 encoding even if `GobLength` is less
    * than `MIDIInfo:MIDIGobDataMax` when reading/writing this parameter.
    */
@@ -155,4 +145,26 @@ export enum MIDIFeature {
    * Use 0 if not using links.
    */
   GobNext = 0x17,
+}
+
+/** Bit flags of `MIDIFeature:PanicEnable`. */
+export enum PanicEnableFlags {
+  /** Panic message can be sent manually from the front panel. */
+  Manual = 1 << 0,
+  /** Panic message is sent automatically when changing presets. */
+  OnPresetChange = 1 << 1,
+}
+
+/** Bit flags of `MIDIFeature:PanicMessages`. */
+export enum PanicMessageFlags {
+  /** Sustain Pedal Off (0xBn 0x40 0x00). */
+  SustainOff = 1 << 0,
+  /** All Sound Off (0xBn 0x78 0x00). */
+  AllSoundOff = 1 << 1,
+  /** Reset Controls (0xBn 0x79 0x00). */
+  ResetControls = 1 << 2,
+  /** All Notes Off (0xBn 0x7B 0x00). */
+  AllNotesOff = 1 << 3,
+  /** Pitch Bend Off (0xEn 0x00 0x40). */
+  PitchBendOff = 1 << 4,
 }

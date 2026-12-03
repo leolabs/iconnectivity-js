@@ -19,12 +19,12 @@ export enum AudioPortInfo {
    */
   PortIdentifier = 0x02,
   /**
-   * Audio port flags (1 byte).
+   * Audio port flags (1 byte), see {@link AudioPortFlags}.
    * - bits 7 - 2: always 0
    * - bit 1: set if getting SRC meter values requires that the DST channel
-   *   number be specified using {@link ArgValId.AudioChannelNumberDst} ArgID
+   *   number be specified using {@link ArgValId.AudioChannelNumberDST} ArgID
    * - bit 0: set if getting DST meter values requires that the SRC channel
-   *   number be specified using {@link ArgValId.AudioChannelNumberSrc} ArgID
+   *   number be specified using {@link ArgValId.AudioChannelNumberSRC} ArgID
    *
    * Most ports do not require SRC or DST channel number to be specified
    * when getting meter values. Mixers are different.
@@ -100,6 +100,18 @@ export enum AudioPortInfo {
    */
   PortChannelTypeSRC = 0x0b,
   /**
+   * Link connections for all DST audio channels for this port (2 bytes for each
+   * DST audio channel), see `decodeChannelLinks`. For example, an audio port with
+   * two DST channels would contain four bytes:
+   * - Byte 1: Link audio port ID (1 – N) for DST channel 1
+   * - Byte 2: Link audio channel number (1 – N) for DST channel 1
+   * - Byte 3: Link audio port ID (1 – N) for DST channel 2
+   * - Byte 4: Link audio channel number (1 – N) for DST channel 2
+   *
+   * See the notes for the `AudioChannelInfo:ChannelLink` parameter.
+   */
+  PortChannelLink = 0x0c,
+  /**
    * The channel counts that are currently active for this audio port (2 bytes):
    * - Byte 1: DST channel count
    * - Byte 2: SRC channel count
@@ -148,15 +160,25 @@ export enum AudioPortInfo {
   MixerSnapshotNumber = 0x50,
   /**
    * Mixer snapshot name (7-bit ASCII string). Maximum length is given by
-   * {@link AudioInfo.AudioPortNameMax}. `AudioMixerSnapshotID` is a required ArgID
-   * for this parameter.
+   * {@link AudioInfo.AudioPortNameMax}. `AudioMixerSnapshotID` and `SceneID` are
+   * required ArgIDs for this parameter.
    */
   MixerSnapshotName = 0x51,
 }
 
+/** Audio port types, used by `AudioPortInfo:PortType`. */
 export enum AudioPortType {
   USBDevice = 0x01,
   Analog = 0x02,
   Mixer = 0x03,
   ToneGenerator = 0x04,
+  AudioOverIP = 0x05,
+}
+
+/** Bit flags of `AudioPortInfo:PortFlags`. */
+export enum AudioPortFlags {
+  /** Getting DST meter values requires the AudioChannelNumberSRC ArgID. */
+  DSTMeterRequiresSRCChannel = 1 << 0,
+  /** Getting SRC meter values requires the AudioChannelNumberDST ArgID. */
+  SRCMeterRequiresDSTChannel = 1 << 1,
 }

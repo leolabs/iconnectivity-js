@@ -16,6 +16,8 @@ import type { AudioPortInfo } from "./audio-port-info";
  * each mixer snapshot, automation always affects the currently active snapshot.
  *
  * Only analog and mixer audio ports support automation controls.
+ *
+ * Also see the `MIDIOperation:AudioAutomationControlAssign` command.
  */
 export enum AudioAutomationInfo {
   /**
@@ -60,7 +62,7 @@ export enum AudioAutomationInfo {
    */
   AudioChannelNumberSRC = 0x03,
   /**
-   * Audio control ID from AudioChannelTypeDetail parameter block:
+   * Audio control ID from AudioChannelTypeDetail parameter block, see `AudioControlID`:
    * - 0x00: none
    * - 0x01: Mute
    * - 0x02: High Z
@@ -101,7 +103,7 @@ export enum AudioAutomationInfo {
    */
   AudioControlMaxValue = 0x06,
   /**
-   * ACA configuration flags (1 byte):
+   * ACA configuration flags (1 byte), see {@link ACAFlags}:
    * - bits 7-3: reserved (always 0).
    * - bit 2: set if lowest MIDI value should be used to mute volume control, only
    *   applicable to volume controls that support 0x8000 (mute) value.
@@ -142,4 +144,17 @@ export enum AudioAutomationInfo {
    * applicable to switch type controls (mute, dim, etc).
    */
   MIDIOnCCValue = 0x0c,
+}
+
+/** Bit flags of `AudioAutomationInfo:ACAFlags`. */
+export enum ACAFlags {
+  /** Automation control is enabled. */
+  Enabled = 1 << 0,
+  /** MIDI values are inverted (127 is the lowest value and 0 is the highest). */
+  Invert = 1 << 1,
+  /**
+   * The lowest MIDI value mutes the volume control. Only applicable to volume
+   * controls that support the 0x8000 (mute) value.
+   */
+  LowestValueMutes = 1 << 2,
 }

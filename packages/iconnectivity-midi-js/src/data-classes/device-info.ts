@@ -53,15 +53,18 @@ export enum DeviceInfo {
    */
   DevInSizeMax = 0x10,
   /**
-   * Maximum length allowed for sysex messages sent to the device (2 bytes,
-   * 14x2 format). If the host needs to send a sysex message to the device that
-   * is longer than this value the host will need to split the message into
-   * multiple smaller messages.
+   * Maximum length for sysex messages that the device can send back to the host
+   * (2 bytes, 14x2 format). The host can use this value to allocate a buffer for
+   * incoming sysex messages from the device. This value will always be less than
+   * or equal to the HstInSizeMax value that the host sent in the most recent
+   * HstSesnVal message.
    */
   DevOutSizeMax = 0x11,
   /**
-   * Device’s current operating mode (1 byte):
-   * 0 = bootloader mode, 1 = application mode
+   * Device’s current operating mode (1 byte), see {@link OpMode}:
+   * 0 = bootloader mode, 1 = application mode.
+   * Note that older products (before TNG) use 2 for bootloader mode when
+   * using the RetDevice command.
    */
   DevOpMode = 0x12,
   /**
@@ -131,18 +134,25 @@ export enum DeviceInfo {
    */
   DisplayContrastMax = 0x1d,
   /**
-   * Display support flags (1 byte):
+   * Display support flags (1 byte), see {@link DisplaySupportFlags}:
    * ```plain
-   * bits 7 - 1: reserved (always 0).
-   * bit 0: set if display can be inverted (black = white, white = black).
+   * bits 7 - 6: reserved (always 0).
+   * bit 5: set if audio activity can wake display
+   * bit 4: set if MIDI activity can wake display
+   * bit 3: reserved (always 0)
+   * bit 2: set if display has a contrast control
+   * bit 1: set if display has a brightness control
+   * bit 0: set if display can be inverted (background = white, foreground = black).
    * ```
    */
   DisplaySupportFlags = 0x1e,
   /**
    * System event support flags (2 bytes):
    * ```plain
-   * Byte 1:
-   *   bits 7 - 4: reserved (always 0).
+   * Byte 1 (see {@link SystemEventSupportFlags}):
+   *   bits 7 - 6: reserved (always 0).
+   *   bit 5: set if audio global mute events are supported (see `DeviceFeature:SysEvntAudioGlobalMute` parameters).
+   *   bit 4: set if control button events are supported (see `DeviceFeature:SysEvntControlButton` parameters).
    *   bit 3: set if scene change events are supported (see `DeviceFeature:SysEvntScene` parameters).
    *   bit 2: set if preset load events are supported (see `DeviceFeature:SysEvntPreset` parameters).
    *   bit 1: set if failover events are supported (see `DeviceFeature:SysEvntFailover` parameters).
@@ -152,6 +162,32 @@ export enum DeviceInfo {
    * ```
    */
   SystemEventSupportFlags = 0x1f,
+  /** Maximum number of keyboard report groups supported by device (1 byte). */
+  KybdRptGrpMax = 0x20,
+  /** Maximum length allowed for keyboard report group name (1 byte). */
+  KybdRptGrpNameMax = 0x21,
+  /** Number of control buttons (0 – N) (1 byte). */
+  ControlButtonMax = 0x22,
+  /**
+   * Control button colour support flags (1 byte), see {@link ControlButtonColourSupportFlags}:
+   * ```plain
+   * bit 7: reserved (always 0).
+   * bit 6: set if control buttons support white (red+green+blue).
+   * bit 5: set if control buttons support cyan (green+blue).
+   * bit 4: set if control buttons support magenta (red+blue).
+   * bit 3: set if control buttons support blue.
+   * bit 2: set if control buttons support yellow (red+green).
+   * bit 1: set if control buttons support green.
+   * bit 0: set if control buttons support red.
+   * ```
+   */
+  ControlButtonColourSupportFlags = 0x23,
+  /** Number of analog audio ports (0 – N) (1 byte). */
+  AnalogAudioPortCount = 0x24,
+  /** Number of ethernet switch ports (0 – N) (1 byte). */
+  EthSwitchPortCount = 0x25,
+  /** Number of audio over IP ports (0 – N) (1 byte). */
+  AOIPPortCount = 0x26,
   /**
    * Device name (7-bit ASCII string). This name will be used for the Bonjour
    * name of the device on a network. Note that the actual name used on the
@@ -174,15 +210,24 @@ export enum DeviceInfo {
    * Maximum length is given by `DeviceInfo:DevUserDataMax`.
    */
   DevUserData = 0x41,
-  /** Brightness level for display (1 – `DeviceInfo:DisplayBrightnessMax`) (1 byte). */
+  /**
+   * Brightness level for display (1 – `DeviceInfo:DisplayBrightnessMax`) (1 byte).
+   * Only used if bit 1 is set in `DeviceInfo:DisplaySupportFlags`.
+   */
   DisplayBrightness = 0x42,
-  /** Contrast level for display (1 – `DeviceInfo:DisplayContrastMax`) (1 byte). */
+  /**
+   * Contrast level for display (1 – `DeviceInfo:DisplayContrastMax`) (1 byte).
+   * Only used if bit 2 is set in `DeviceInfo:DisplaySupportFlags`.
+   */
   DisplayContrast = 0x43,
   /**
-   * Display enable flags (1 byte). These bits can only be set if the matching bit
-   * is set in `DeviceInfo:DisplaySupportFlags`:
+   * Display enable flags (1 byte), see {@link DisplayEnableFlags}. These bits can
+   * only be set if the matching bit is set in `DeviceInfo:DisplaySupportFlags`:
    * ```plain
-   * bits 7 - 1: reserved (always 0).
+   * bits 7 - 6: reserved (always 0).
+   * bit 5: set if audio activity will wake display
+   * bit 4: set if MIDI activity will wake display
+   * bits 3 - 1: reserved (always 0).
    * bit 0: set if the display is inverted, clear if display is not inverted.
    * ```
    */
@@ -194,7 +239,68 @@ export enum DeviceInfo {
   DisplayTimeout = 0x45,
 }
 
+/** Device operating modes, used by `DevOpMode`. */
 export enum OpMode {
+  /** Bootloader mode. */
   Bootloader = 0,
+  /** Application mode. */
   Application = 1,
+}
+
+/** Bit flags of `DeviceInfo:DisplaySupportFlags`. */
+export enum DisplaySupportFlags {
+  /** Display can be inverted (background = white, foreground = black). */
+  Invert = 1 << 0,
+  /** Display has a brightness control. */
+  Brightness = 1 << 1,
+  /** Display has a contrast control. */
+  Contrast = 1 << 2,
+  /** MIDI activity can wake the display. */
+  MIDIWake = 1 << 4,
+  /** Audio activity can wake the display. */
+  AudioWake = 1 << 5,
+}
+
+/** Bit flags of `DeviceInfo:DisplayEnableFlags`. */
+export enum DisplayEnableFlags {
+  /** The display is inverted. */
+  Inverted = 1 << 0,
+  /** MIDI activity will wake the display. */
+  MIDIWake = 1 << 4,
+  /** Audio activity will wake the display. */
+  AudioWake = 1 << 5,
+}
+
+/**
+ * Bit flags of the first byte of `DeviceInfo:SystemEventSupportFlags`
+ * (the second byte is reserved).
+ */
+export enum SystemEventSupportFlags {
+  /** Hardware control input events (`DeviceFeature:SysEvntHardwareCtrlInput*`). */
+  HardwareCtrlInput = 1 << 0,
+  /** Failover events (`DeviceFeature:SysEvntFailover*`). */
+  Failover = 1 << 1,
+  /** Preset load events (`DeviceFeature:SysEvntPresetLoad`). */
+  PresetLoad = 1 << 2,
+  /** Scene change events (`DeviceFeature:SysEvntSceneActive`). */
+  Scene = 1 << 3,
+  /** Control button events (`DeviceFeature:SysEvntControlButton*`). */
+  ControlButton = 1 << 4,
+  /** Audio global mute events (`DeviceFeature:SysEvntAudioGlobalMute*`). */
+  AudioGlobalMute = 1 << 5,
+}
+
+/** Bit flags of `DeviceInfo:ControlButtonColourSupportFlags`. */
+export enum ControlButtonColourSupportFlags {
+  Red = 1 << 0,
+  Green = 1 << 1,
+  /** Red + green. */
+  Yellow = 1 << 2,
+  Blue = 1 << 3,
+  /** Red + blue. */
+  Magenta = 1 << 4,
+  /** Green + blue. */
+  Cyan = 1 << 5,
+  /** Red + green + blue. */
+  White = 1 << 6,
 }

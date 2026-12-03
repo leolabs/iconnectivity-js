@@ -22,7 +22,9 @@ export enum MIDIPortInfo {
    *   - Byte 2: RTP-MIDI session number (1 - N).
    * - Control:
    *   - Byte 1: Control Port ID (1 – N).
-   *   - Byte 2: Control Port Type (1 – N), see Control Port Types table.
+   *   - Byte 2: Control Port Type (1 – N), see `ControlPortType`.
+   *
+   * See `decodeMIDIPortIdentifier`.
    */
   PortIdentifier = 0x02,
   /**
@@ -37,21 +39,13 @@ export enum MIDIPortInfo {
    */
   PortConnectFlags = 0x03,
   /**
-   * MIDI port active flags (1 byte):
+   * MIDI port active flags (1 byte), see {@link PortActiveFlags}:
    * - bits 7 - 1: reserved (always 0).
    * - bit 0: set if this port is active.
    *
-   * MIDI ports can be made inactive by limiting the number of MIDI ports
-   * available on USB device, USB host controller, and Ethernet ports using the
-   * HardwareInfo parameters USBDMIDIPortCount, USBHMIDI
-   * PortCount and EthMIDIPortCount respectively. For these types of ports,
-   * writing to bit 0 is not supported.
-   *
-   * For DIN and Control ports, bit 0 can be cleared to make the port inactive.
-   *
-   * An inactive port still exists inside the device but is non-functional and is not
-   * visible to the host via USB or Ethernet. A host application should not display
-   * inactive ports to the user (they should be considered non-existent).
+   * The number of MIDI ports available on USB device, USB host controller and
+   * Ethernet ports can be set using the HardwareInfo parameters
+   * USBDMIDIPortCount, USBHMIDIPortCount and EthMIDIPortCount respectively.
    */
   PortActiveFlags = 0x04,
   /**
@@ -192,7 +186,7 @@ export enum MIDIPortInfo {
    * port (BAx2 format). See `MIDIPortInfo:PortRoutePreset` for more info.
    */
   PortRouteGlobal = 0x18,
-  /** (not documented) */
+  /** Route processor block ID. This is not yet implemented. */
   PortRouteProcessBlockID = 0x19,
   /**
    * USBD name for MIDI IN port (MIDI data sent from host to device, 7-bit ASCII
@@ -262,8 +256,9 @@ export enum MIDIPortInfo {
    */
   USBHVIDR = 0x2a,
   /**
-   * Reserved device’s USB vendor ID (16-bit value encoded in 3 bytes, 16x3
-   * format). This parameter is used when reserving a device.
+   * Reserved device’s USB product ID (16-bit value encoded in 3 bytes, 16x3
+   * format). This parameter is used when reserving a device. (The reference
+   * describes this as vendor ID, which appears to be a copy-paste error.)
    */
   USBHPIDR = 0x2b,
   /**
@@ -318,8 +313,10 @@ export enum MIDIPortInfo {
    */
   USBHPortNameOutR = 0x3f,
   /**
-   * Session configuration flags (1 byte):
-   * - bits 7 - 3: reserved (always 0).
+   * Session configuration flags (1 byte), see {@link EthSesnFlags}:
+   * - bits 7 - 4: reserved (always 0).
+   * - bit 3: timestamp mode: 0 = use timestamps on incoming MIDI events,
+   *   1 = ignore timestamps on incoming MIDI events.
    * - bit 2: initiator mode: 0 = use IP address & port number (`EthIPAddressR` & `EthPortNumberR`), 1 = use session name (`EthSesnNameR`).
    * - bit 1: role: 0 = responder, 1 = initiator.
    * - bit 0: enable: 0 = disabled, 1 = enabled.
@@ -422,12 +419,63 @@ export enum MIDIPortInfo {
    * inputs). This parameter requires the `HWPortID` ArgID (1 – `DeviceInfo:CtrlPortCount`).
    */
   HardwareOutputControl = 0x48,
+  /**
+   * Automation control parameter block for sending keyboard report groups. This
+   * parameter requires the `KybdRptGrpID` ArgID (1 – `DeviceInfo:KybdRptGrpMax`).
+   */
+  KybdRptGrpControl = 0x49,
+  /** Automation control parameter block for audio global mute. */
+  AudioGlobalMuteControl = 0x4a,
 }
 
+/** MIDI port types, used by `MIDIPortInfo:PortType` and `DevMIDIPortInfo`. */
 export enum MIDIPortType {
   DIN = 0x01,
   USBDevice = 0x02,
   USBHostController = 0x03,
   Ethernet = 0x04,
+  /** Control port, see `ControlPortType`. */
   Control = 0x05,
+}
+
+/** Bit flags of `MIDIPortInfo:PortConnectFlags`. */
+export enum PortConnectFlags {
+  /**
+   * Port has an active connection. Active USB device ports return 1 if a host
+   * is connected, active USB host ports if a device is connected, active
+   * Ethernet ports if a session is connected. Active DIN and Control ports
+   * always return 1. Inactive ports always return 0.
+   */
+  Connected = 1 << 0,
+}
+
+/** Bit flags of `MIDIPortInfo:PortActiveFlags`. */
+export enum PortActiveFlags {
+  /** Port is active. */
+  Active = 1 << 0,
+}
+
+/** Bit flags of `MIDIPortInfo:PortSupportFlags` and `PortEnableFlags`. */
+export enum PortSupportFlags {
+  /** MIDI input. */
+  Input = 1 << 0,
+  /** MIDI output. */
+  Output = 1 << 1,
+  /** Running status on MIDI output. */
+  RunningStatus = 1 << 2,
+}
+
+/** Bit flags of `MIDIPortInfo:EthSesnFlags`. */
+export enum EthSesnFlags {
+  /** Session is enabled. */
+  Enabled = 1 << 0,
+  /** Role: initiator (otherwise responder). */
+  Initiator = 1 << 1,
+  /**
+   * Initiator mode: use session name (`EthSesnNameR`), otherwise use IP address
+   * and port number (`EthIPAddressR` & `EthPortNumberR`).
+   */
+  UseSessionName = 1 << 2,
+  /** Timestamp mode: ignore timestamps on incoming MIDI events. */
+  IgnoreTimestamps = 1 << 3,
 }

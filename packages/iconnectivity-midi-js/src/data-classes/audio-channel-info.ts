@@ -37,18 +37,20 @@ export enum AudioChannelInfo {
    */
   ChannelNameSRC = 0x04,
   /**
-   * Parameter block containing audio control values for this DST channel. Most
-   * channel types require that {@link ArgValId.AudioChannelNumberDst} be specified but some
-   * require that both {@link ArgValId.AudioChannelNumberDst} and {@link ArgValId.AudioChannelNumberSrc}
+   * Parameter block containing audio control values for this DST channel, see
+   * `decodeAudioControlValues`. Most
+   * channel types require that {@link ArgValId.AudioChannelNumberDST} be specified but some
+   * require that both {@link ArgValId.AudioChannelNumberDST} and {@link ArgValId.AudioChannelNumberSRC}
    * be specified. This parameter supports the ChannelBitmapDST parameter with SetParmVal
    * messages to set the control values for multiple channels to the same value
    * using one message.
    */
   ChannelControlValueDST = 0x05,
   /**
-   * Parameter block containing audio control values for this SRC channel. Most
-   * channel types require that {@link ArgValId.AudioChannelNumberSrc} be specified but some
-   * require that both {@link ArgValId.AudioChannelNumberDst} and {@link ArgValId.AudioChannelNumberSrc}
+   * Parameter block containing audio control values for this SRC channel, see
+   * `decodeAudioControlValues`. Most
+   * channel types require that {@link ArgValId.AudioChannelNumberSRC} be specified but some
+   * require that both {@link ArgValId.AudioChannelNumberDST} and {@link ArgValId.AudioChannelNumberSRC}
    * be specified. This parameter supports the ChannelBitmapSRC parameter with SetParmVal
    * messages to set the control values for multiple channels to the same value
    * using one message.
@@ -66,6 +68,22 @@ export enum AudioChannelInfo {
    * ArgID for mixer channels.
    */
   ChannelPatchbay = 0x07,
+  /**
+   * Link connection for DST audio channel (2 bytes), see `decodeChannelLinks`:
+   * - Byte 1: Link audio port ID (1 – N)
+   * - Byte 2: Link audio channel number (1 – N)
+   *
+   * DST audio channels on one port may be linked to DST audio channels on another
+   * audio port. This is a master-slave relationship where the linked channel is the
+   * slave. A master may have multiple slaves. A master cannot be a slave to another
+   * master (no recursion). Linking only affects patchbay connections. For linked
+   * channels (i.e. slave channels), reading and writing the `AudioPortInfo:PortPatchbay`
+   * or `AudioChannelInfo:ChannelPatchbay` parameters always reads/writes the master’s
+   * patchbay. It is not possible to set the slave channel’s patchbay to different
+   * values than the master channel’s patchbay. Non-linked and master channels always
+   * return 0x00 for both bytes.
+   */
+  ChannelLink = 0x08,
   /**
    * Audio channel bitmap (BAx2 format). Each bit represents one audio channel,
    * bit 0 is channel 1, bit 1 is channel 2, etc. Least significant byte is first, most
@@ -88,11 +106,11 @@ export enum AudioChannelInfo {
    * This parameter is used with the ChannelControlValueDST parameter to set
    * the control values for multiple audio channels using a single SetParmVal
    * message (e.g. mute all analog outputs, or a subset of analog outputs). This
-   * parameter is to be used instead of {@link ArgValId.AudioChannelNumberDst} and
+   * parameter is to be used instead of {@link ArgValId.AudioChannelNumberDST} and
    * must always be specified before the ChannelControlValueDST parameter.
    *
    * Notification messages also use this parameter (instead of using
-   * {@link ArgValId.AudioChannelNumberDst}) when audio control values are changed by
+   * {@link ArgValId.AudioChannelNumberDST}) when audio control values are changed by
    * automation controls because multiple audio channels may be affected by a
    * single automation control.
    *
@@ -104,11 +122,11 @@ export enum AudioChannelInfo {
    * This parameter is used with the {@link ChannelControlValueSRC} parameter to set
    * the control values for multiple audio channels using a single SetParmVal
    * message. This parameter is to be used instead of
-   * {@link ArgValId.AudioChannelNumberSrc} and must always be
+   * {@link ArgValId.AudioChannelNumberSRC} and must always be
    * specified before the {@link ChannelControlValueSRC} parameter.
    *
    * Notification messages also use this parameter (instead of using
-   * {@link ArgValId.AudioChannelNumberSrc}) when audio control values
+   * {@link ArgValId.AudioChannelNumberSRC}) when audio control values
    * are changed by automation controls because multiple audio channels may be
    * affected by a single automation control.
    *
