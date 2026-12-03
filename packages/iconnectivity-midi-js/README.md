@@ -6,12 +6,12 @@
 This library allows you to communicate with newer
 [iConnectivity](https://iconnectivity.com) devices using JS and the
 [Web MIDI API](https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API).
-It is still in very early development, but the basics already work.
 
-The library's goal is to provide an abstraction layer that allows access to all
-methods described in the
-[Common System Exclusive Commands](https://www.iconnectivity.com/s/Common-System-Exclusive-Commands-TNG.pdf)
-document.
+The library implements the complete protocol described in the
+[Common System Exclusive Commands TNG](https://www.iconnectivity.com/user-guides#sysex-tng)
+reference (revision 5): every message class, data class, data block, argument,
+parameter, parameter block and command can be built and parsed. On top of that,
+it offers helper functions for common tasks and all commands.
 
 ## Getting Started
 
@@ -24,7 +24,7 @@ The easiest way to get started is using the `DeviceManager`. Here's an example:
 import {
   DeviceManager,
   getDeviceName,
-  getFailoverState,
+  getFailoverInfo,
 } from "iconnectivity-midi-js";
 
 const example = async () => {
@@ -51,7 +51,7 @@ const example = async () => {
 
   // If the device is a PlayAUDIO1U,
   // we can get the current failover state.
-  const failoverState = await getFailoverState({ device });
+  const failoverState = await getFailoverInfo({ device });
   console.log({ failoverState });
 };
 
@@ -60,23 +60,22 @@ example();
 
 ## API Usage
 
-You can use wrapper functions for supported commands, with more coming in the
-future. A list of supported commands can be found [below](#commands). For
-example, to fetch the current failover state:
+You can use wrapper functions for common tasks. For example, to fetch the
+current failover state:
 
 ```ts
-import { getFailoverState } from "iconnectivity-midi-js";
+import { Connection, getFailoverInfo } from "iconnectivity-midi-js";
 
 // The device passed to this function could be
 // one of the devices found by the DeviceManager.
-const state = await getFailoverState({ device });
+const state = await getFailoverInfo({ device });
 ```
 
 The `device` property doesn't necessarily need to be a device that the
 `DeviceManager` outputs. You could also set it to a custom `Connection` object:
 
 ```ts
-import { getFailoverState } from "iconnectivity-midi-js";
+import { Connection, getFailoverInfo } from "iconnectivity-midi-js";
 
 const access = await navigator.requestMIDIAccess({ sysex: true });
 
@@ -86,16 +85,127 @@ const output = access.outputs.values()[0];
 
 // We now send the request to the first MIDI output
 // and listen to a response on the first MIDI input.
-const state = await getFailoverState({
+const state = await getFailoverInfo({
   device: new Connection(input, output),
 });
 ```
 
-### Sending Raw Commands
+### Reading and Writing Parameters
 
-Even if a given command isn't wrapped by this library yet, you can still call it
-and parse the response yourself by using the `sendMessage` function. This
-function allows you to For example:
+Every parameter of the reference can be read with `getParmVal` and written with
+`setParmVal`. Structured values (parameter blocks) can be decoded and encoded
+with the `decode*` and `encode*` functions:
+
+```ts
+import {
+  ArgVal,
+  ArgValId,
+  AudioChannelInfo,
+  DataClassType,
+  ParmList,
+  ParmVal,
+  decodeAudioControlValues,
+  encodeAudioControlValues,
+  getParmVal,
+  setParmVal,
+} from "iconnectivity-midi-js";
+
+const args = new ArgVal([
+  { id: ArgValId.AudioPortID, value: 3 },
+  { id: ArgValId.AudioChannelNumberDST, value: 1 },
+]);
+
+// Read the controls (mute, volume, pan, ...) of audio port 3, channel 1
+const res = await getParmVal({
+  device,
+  dataType: DataClassType.AudioChannelInfo,
+  parmList: new ParmList([AudioChannelInfo.ChannelControlValueDST]),
+  argVal: args,
+});
+const controls = decodeAudioControlValues(
+  res.getValue(AudioChannelInfo.ChannelControlValueDST) ?? []
+);
+console.log(controls); // { mute: false, volume: -6, pan: 0, ... }
+
+// Mute the channel
+await setParmVal({
+  device,
+  dataType: DataClassType.AudioChannelInfo,
+  argVal: args,
+  parmVal: new ParmVal([
+    {
+      id: AudioChannelInfo.ChannelControlValueDST,
+      data: encodeAudioControlValues({ mute: true }),
+    },
+  ]),
+});
+```
+
+Replies can contain several ArgVal blocks (e.g. one per audio channel). Use
+`res.groups` to get every ParmVal block along with the arguments that apply to
+it.
+
+### Commands
+
+Every command can be built with the builders in `commands` and executed using
+`executeCommands`. Some commands also have their own helper function:
+
+```ts
+import {
+  executeCommands,
+  loadPreset,
+  rebootDevice,
+  saveGlobal,
+  sendPanic,
+} from "iconnectivity-midi-js";
+
+await executeCommands({ device, commands: [saveGlobal(), loadPreset(0, 2)] });
+await sendPanic({ device });
+await rebootDevice({ device });
+```
+
+### Notifications
+
+Register for automatic updates instead of polling the device. The library keeps
+the registration alive by pinging the device regularly:
+
+```ts
+import {
+  AudioInfo,
+  NotificationClass,
+  subscribeNotifications,
+} from "iconnectivity-midi-js";
+
+const subscription = await subscribeNotifications({
+  device,
+  classes: [NotificationClass.NotifyAudioControl],
+  onNotification: (notification) => {
+    const mute = notification.getValue(AudioInfo.AudioGlobalMute);
+    console.log("Global mute changed:", mute);
+  },
+});
+
+// Later
+await subscription.unsubscribe();
+```
+
+### Backup and Restore
+
+```ts
+import { BulkRequestCommand, backup, restore } from "iconnectivity-midi-js";
+
+const messages = await backup({
+  device,
+  command: BulkRequestCommand.BackupAll,
+});
+// Store `messages` somewhere, then send them back to the device:
+await restore({ device, messages });
+```
+
+### Sending Raw Messages
+
+You can also build any message yourself and parse the response using the
+`sendMessage` function:
 
 ```ts
 import {
@@ -104,7 +214,7 @@ import {
   GetParmVal,
   getResponseBody,
   MessageOptions,
-  mergeNumber,
+  ParmList,
   RetParmVal,
   sendMessage,
 } from "iconnectivity-midi-js";
@@ -113,7 +223,7 @@ import {
 const getPortCounts = async (options: MessageOptions) => {
   const result = await sendMessage({
     ...options,
-    message: new GetParmVal(DataClassType.DeviceInfo, undefined, [
+    message: new GetParmVal(DataClassType.DeviceInfo, [
       new ParmList([
         DeviceInfo.DINInPortCount,
         DeviceInfo.DINOutPortCount,
@@ -125,20 +235,20 @@ const getPortCounts = async (options: MessageOptions) => {
     ]),
   });
 
-  const body = getResponseBody(result);
-  const values = RetParmVal.fromData(body);
+  const values = RetParmVal.fromData(getResponseBody(result));
+  const get = (id: DeviceInfo) => values.getValue(id)?.[0];
 
   return {
-    midiIn: values.parmVals[0].values[0].data[0],
-    midiOut: values.parmVals[0].values[1].data[0],
-    usbDevice: values.parmVals[0].values[2].data[0],
-    usbHost: values.parmVals[0].values[3].data[0],
-    ethernet: values.parmVals[0].values[4].data[0],
-    control: values.parmVals[0].values[5].data[0],
+    midiIn: get(DeviceInfo.DINInPortCount),
+    midiOut: get(DeviceInfo.DINOutPortCount),
+    usbDevice: get(DeviceInfo.USBDPortCount),
+    usbHost: get(DeviceInfo.USBHPortCount),
+    ethernet: get(DeviceInfo.EthPortCount),
+    control: get(DeviceInfo.CtrlPortCount),
   };
 };
 
-console.log("Port count:", await getPortCount({ device }));
+console.log("Port count:", await getPortCounts({ device }));
 ```
 
 ## Supported Devices
@@ -147,3 +257,7 @@ console.log("Port count:", await getPortCount({ device }));
 - MioXM
 - MioXC
 - PlayAUDIO1U
+- PlayAUDIO2U
+- PlayAUDIO2D
+
+Upgrading from 1.x? See the [changelog](CHANGELOG.md) for breaking changes.

@@ -20,7 +20,7 @@ const Meter: FC<{ value: MeterValue; kind: string }> = ({ value, kind }) => {
   const average = useAverage(value, 10);
   const [peak, setPeak] = useState(0);
   const [displayPeak, setDisplayPeak] = useState(0);
-  const displayPeakDb = 20 * Math.log(displayPeak / 8192);
+  const displayPeakDb = 20 * Math.log10(displayPeak / 8192);
 
   useEffect(() => {
     const highest = Math.max(average, value.valueRaw);

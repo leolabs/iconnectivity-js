@@ -4,7 +4,7 @@ import {
   AudioPortMeterValue,
   Device,
   AutomaticFailoverState,
-  AudioMidiState,
+  USBPortStatus,
   getFailoverInfo,
   getMeterValues,
   getDeviceName,
@@ -68,11 +68,11 @@ export const MidiDeviceEntry: FC<{ device: Device }> = ({ device }) => {
           <>
             <StateButton
               tw="ml-4"
-              title={AudioMidiState[failoverState.mainAudioState]}
+              title={USBPortStatus[failoverState.mainAudioState]}
               color={
-                failoverState.mainAudioState >= AudioMidiState.SendingData
+                failoverState.mainAudioState >= USBPortStatus.SendingData
                   ? "green"
-                  : failoverState.mainAudioState === AudioMidiState.Connected
+                  : failoverState.mainAudioState === USBPortStatus.Connected
                   ? "gray"
                   : "red"
               }
@@ -82,11 +82,11 @@ export const MidiDeviceEntry: FC<{ device: Device }> = ({ device }) => {
 
             <StateButton
               tw="ml-4"
-              title={AudioMidiState[failoverState.backupAudioState]}
+              title={USBPortStatus[failoverState.backupAudioState]}
               color={
-                failoverState.backupAudioState >= AudioMidiState.SendingData
+                failoverState.backupAudioState >= USBPortStatus.SendingData
                   ? "green"
-                  : failoverState.backupAudioState === AudioMidiState.Connected
+                  : failoverState.backupAudioState === USBPortStatus.Connected
                   ? "gray"
                   : "red"
               }
@@ -132,8 +132,8 @@ export const MidiDeviceEntry: FC<{ device: Device }> = ({ device }) => {
       {meters &&
         meters.map((channels, i) => (
           <div key={i} tw="flex gap-3">
-            {channels.outputs.length > 0 && (
-              <Meters meterValues={channels.outputs} kind="Out" />
+            {channels.channels.length > 0 && (
+              <Meters meterValues={channels.channels} kind="Out" />
             )}
           </div>
         ))}

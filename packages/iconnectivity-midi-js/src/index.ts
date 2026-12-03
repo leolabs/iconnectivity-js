@@ -170,9 +170,38 @@ export class DeviceManager {
 }
 
 export * from "./commands";
+export * from "./data-blocks";
+export * from "./data-blocks/arg-val";
+export * from "./data-blocks/bulk-hdr";
+export * from "./data-blocks/cmd-def";
+export * from "./data-blocks/cmd-val";
+export * from "./data-blocks/parm-def";
+export * from "./data-blocks/parm-list";
+export * from "./data-blocks/parm-val";
+export * from "./data-blocks/parse-data-block";
+export * from "./data-blocks/raw-data-block";
 export * from "./data-classes";
 export * from "./functions";
 export * from "./messages";
+export * from "./messages/ack";
+export * from "./messages/blocks";
+export * from "./messages/bulk-transfer";
+export * from "./messages/dev-sesn-val";
+export * from "./messages/get-cmd-def";
+export * from "./messages/get-parm-def";
+export * from "./messages/get-parm-val";
+export * from "./messages/hst-sesn-val";
+export * from "./messages/not-parm-val";
+export * from "./messages/parameter-message";
+export * from "./messages/parse-message";
+export * from "./messages/ping";
+export * from "./messages/ret-cmd-def";
+export * from "./messages/ret-parm-def";
+export * from "./messages/ret-parm-val";
+export * from "./messages/set-cmd-val";
+export * from "./messages/set-parm-val";
+export * from "./parameter-blocks";
+export * from "./send-message";
 export * from "./types";
 export * from "./util";
 
