@@ -117,9 +117,9 @@ export const setGroupReset = (
   groups: Partial<Record<SetGroupResetSubID, number>>
 ) => {
   const blocks = Object.entries(groups)
-    .filter(([, bitmap]) => bitmap !== undefined)
+    .filter((entry): entry is [string, number] => entry[1] !== undefined)
     .sort(([a], [b]) => Number(a) - Number(b))
-    .flatMap(([subId, bitmap]) => [Number(subId), byte(bitmap!, "Bitmap")]);
+    .flatMap(([subId, bitmap]) => [Number(subId), byte(bitmap, "Bitmap")]);
 
   if (blocks.length === 0) {
     throw new Error("At least one SetGroupReset parameter block is required");
@@ -145,13 +145,17 @@ export const bulkRequest = (
     command === BulkRequestCommand.BackupPreset ||
     command === BulkRequestCommand.BackupGlobalPreset;
 
-  if (needsPreset && preset === undefined) {
+  if (!needsPreset) {
+    return cmd(Command.BulkRequest, command, [byte(port, "MIDI port")]);
+  }
+
+  if (preset === undefined) {
     throw new Error(`${BulkRequestCommand[command]} requires a preset number`);
   }
 
   return cmd(Command.BulkRequest, command, [
     byte(port, "MIDI port"),
-    ...(needsPreset ? [byte(preset!, "Preset")] : []),
+    byte(preset, "Preset"),
   ]);
 };
 
