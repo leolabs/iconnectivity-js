@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 import { AudioPortFlags, DeviceInfo, OpMode } from "../data-classes";
 import { getDeviceName } from "../functions/get-device-name";
 import { getFailoverInfo } from "../functions/get-failover-info";
@@ -13,19 +13,19 @@ export const functionsSuite = (
   snapshot: DeviceSnapshot
 ) =>
   describe("helper functions", () => {
-    it("getDeviceName returns the product name", async () => {
+    test("getDeviceName returns the product name", async () => {
       expect(await getDeviceName({ device: ctx().device })).toBe(
         snapshot.deviceInfo.get(DeviceInfo.ProductName)
       );
     });
 
-    it("getOpMode returns application mode", async () => {
+    test("getOpMode returns application mode", async () => {
       expect(await getOpMode({ device: ctx().device })).toBe(
         OpMode.Application
       );
     });
 
-    it("getFailoverInfo returns the failover state", async () => {
+    test("getFailoverInfo returns the failover state", async () => {
       const state = await getFailoverInfo({ device: ctx().device });
       console.log("Failover state:", state);
       const sceneMax =
@@ -46,7 +46,7 @@ export const functionsSuite = (
       }
     });
 
-    it("getMeterValues returns meters for every port and direction", async () => {
+    test("getMeterValues returns meters for every port and direction", async () => {
       const summary: Record<string, unknown>[] = [];
       expect(snapshot.audioPorts.size).toBeGreaterThan(0);
 

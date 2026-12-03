@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 import { Connectable, MessageListener } from "../connection";
 import { NotificationClass } from "../commands";
 import { ArgVal, ArgValId } from "../data-blocks/arg-val";
@@ -306,8 +306,8 @@ describe("restore", () => {
   });
 });
 
-describe("CmdVal blocks in SetCmdVal", () => {
-  it("are parsed from the request", () => {
+describe("SetCmdVal", () => {
+  test("CmdVal blocks are parsed from the request", () => {
     const content = new SetCmdVal([new CmdVal([{ id: 6, value: 1 }])]).toData();
     expect(SetCmdVal.fromData(content).cmdVals[0].values).toEqual([
       { id: 6, value: 1, args: [] },
