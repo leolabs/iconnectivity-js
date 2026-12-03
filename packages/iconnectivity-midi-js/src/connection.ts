@@ -111,7 +111,10 @@ export class Connection implements Connectable {
       const removeListener = this.onMessage((data, frame) => {
         if (
           frame.sessionId !== options.sessionId ||
-          frame.transactionId !== options.transactionId
+          frame.transactionId !== options.transactionId ||
+          // Notifications reuse the transaction ID of the Register command,
+          // but they're never a response to a message.
+          frame.content[0] === MessageClass.NotParmVal
         ) {
           return;
         }
